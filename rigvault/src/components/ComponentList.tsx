@@ -3,7 +3,6 @@ import type { PcComponent } from '../types/component'
 type ComponentListProps = {
   items: PcComponent[]
   onSelect: (id: string) => void
-  onToggleFavorite: (id: string) => void
 }
 
 function ComponentList({ items, onSelect, onToggleFavorite }: ComponentListProps) {
@@ -31,13 +30,9 @@ function ComponentList({ items, onSelect, onToggleFavorite }: ComponentListProps
               }).format(item.price)}
             </strong>
           </div>
-          <button
-            className="favorite-button"
-            aria-label={item.isFavorite ? 'Убрать из избранного' : 'Добавить в избранное'}
-            onClick={() => onToggleFavorite(item.id)}
-          >
+          <span className="favorite-button" aria-label={item.isFavorite ? 'В избранном' : 'Не в избранном'}>
             {item.isFavorite ? '★' : '☆'}
-          </button>
+          </span>
         </article>
       ))}
     </div>
