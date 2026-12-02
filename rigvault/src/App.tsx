@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import './App.css'
+import AppHeader from './components/AppHeader'
+import DashboardPage from './pages/DashboardPage'
 
 type PcComponent = {
   id: string
@@ -123,18 +125,13 @@ function App() {
       </aside>
 
       <main className="main-content">
-        <header className="topbar"><span className="muted">Личный кабинет / {page === 'dashboard' ? 'Обзор' : page === 'stats' ? 'Статистика' : page === 'favorites' ? 'Избранное' : 'Комплектующие'}</span><span className="avatar">U</span></header>
+        <AppHeader currentPage={page === 'dashboard' ? 'Обзор' : page === 'stats' ? 'Статистика' : page === 'favorites' ? 'Избранное' : 'Комплектующие'} />
 
-        {page === 'dashboard' && <section>
-          <div className="page-heading"><div><p className="eyebrow">ВАША КОЛЛЕКЦИЯ</p><h1>Обзор</h1><p className="muted">Вся информация о комплектующих вашего ПК в одном месте.</p></div><button className="primary-button" onClick={() => navigate('/components/new')}>＋ Добавить компонент</button></div>
-          <div className="stats-grid">
-            <div className="stat-card"><span className="muted">Всего компонентов</span><strong>{items.length}</strong><small>Записей в коллекции</small></div>
-            <div className="stat-card"><span className="muted">Общая стоимость</span><strong>{formatPrice(items.reduce((sum, item) => sum + item.price * item.quantity, 0))}</strong><small>По указанным ценам</small></div>
-            <div className="stat-card"><span className="muted">В рабочем состоянии</span><strong>{items.filter((item) => item.isWorking).length}</strong><small>Из {items.length} компонентов</small></div>
-          </div>
-          <div className="section-heading"><div><h2>Последние компоненты</h2><p className="muted">Недавно добавленные позиции</p></div><button className="secondary-button" onClick={() => navigate('/components')}>Весь каталог →</button></div>
-          <div className="component-list">{items.slice(-3).reverse().map(componentCard)}</div>
-        </section>}
+        {page === 'dashboard' && <DashboardPage
+          onAddClick={() => navigate('/components/new')}
+          onSelectComponent={(id) => navigate(`/components/${id}`)}
+          onToggleFavorite={toggleFavorite}
+        />}
 
         {page === 'components' && <section>
           <div className="page-heading"><div><p className="eyebrow">КОЛЛЕКЦИЯ</p><h1>Комплектующие</h1><p className="muted">Управляйте списком деталей вашего компьютера.</p></div><button className="primary-button" onClick={() => navigate('/components/new')}>＋ Добавить компонент</button></div>
