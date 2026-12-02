@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import './App.css'
 
 type PcComponent = {
@@ -178,7 +178,7 @@ function ComponentForm({ initial, onSave, onCancel }: { initial?: PcComponent; o
   const [purchaseDate, setPurchaseDate] = useState(initial?.purchaseDate ?? '')
   const [isWorking, setIsWorking] = useState(initial?.isWorking ?? true)
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     onSave({ name: name.trim(), category, description: description.trim(), price: Number(price), quantity: Number(quantity), purchaseDate, isWorking })
   }
