@@ -6,7 +6,6 @@ import ComponentList from '../components/ComponentList'
 type DashboardPageProps = {
   onAddClick: () => void
   onSelectComponent: (id: string) => void
-  onToggleFavorite: (id: string) => void
 }
 
 function formatPrice(value: number) {
@@ -20,7 +19,6 @@ function formatPrice(value: number) {
 function DashboardPage({
   onAddClick,
   onSelectComponent,
-  onToggleFavorite,
 }: DashboardPageProps) {
   const [components, setComponents] = useState<PcComponent[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -102,7 +100,6 @@ function DashboardPage({
           <ComponentList
             items={components}
             onSelect={onSelectComponent}
-            onToggleFavorite={onToggleFavorite}
           />
         </>
       )}
