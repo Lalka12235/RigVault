@@ -130,7 +130,6 @@ function App() {
         {page === 'dashboard' && <DashboardPage
           onAddClick={() => navigate('/components/new')}
           onSelectComponent={(id) => navigate(`/components/${id}`)}
-          onToggleFavorite={toggleFavorite}
         />}
 
         {page === 'components' && <section>
