@@ -77,3 +77,10 @@ input:focus,select:focus,textarea:focus{border-color:#a78bfa}
 @media(max-width:560px){.app-shell{display:block}.sidebar{width:100%;padding:14px;display:grid;grid-template-columns:repeat(2,1fr);gap:5px}.brand{grid-column:1/-1;padding:0 6px 12px}.nav-caption,.sidebar-bottom{display:none}.nav-link{padding:9px;font-size:12px}.main-content{padding:0 16px 40px}.topbar{margin-bottom:28px}.filters,.form-row{display:flex;flex-direction:column}.filters input,.filters select{max-width:none}.detail-grid{grid-template-columns:1fr}.description-field{grid-column:auto}.heading-actions{width:100%}}
 
 .loading-state{padding:42px 24px;text-align:center;color:#b9a5ff;font-size:14px;background:#171820;border:1px solid #2a2c37;border-radius:12px}
+
+.nav-link { display:block; text-decoration:none; }
+.brand { text-decoration:none; }
+.not-found-page { padding:48px 0; }
+.not-found-page h1 { margin-bottom:12px; }
+.not-found-page .muted { margin-bottom:24px; }
+.not-found-page .primary-button { display:inline-block; text-decoration:none; }
