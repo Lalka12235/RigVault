@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   BrowserRouter,
   Link,
@@ -8,6 +8,7 @@ import {
   Routes,
   useLocation,
   useNavigate,
+  useOutletContext,
   useParams,
 } from 'react-router-dom'
 import './App.css'
@@ -40,7 +41,7 @@ function formatPrice(value: number) {
   return new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB', maximumFractionDigits: 0 }).format(value)
 }
 
-function AppLayout() {
+function AppLayout({ context }: { context: AppContext }) {
   const location = useLocation()
   const currentPage = location.pathname === '/' ? 'Обзор'
     : location.pathname === '/stats' ? 'Статистика'
@@ -53,9 +54,7 @@ function AppLayout() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <Link className="brand" to="/">
-          <span className="brand-mark">R</span> RigVault
-        </Link>
+        <Link className="brand" to="/"><span className="brand-mark">R</span> RigVault</Link>
         <span className="nav-caption">МЕНЮ</span>
         <NavLink end to="/" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Обзор</NavLink>
         <NavLink to="/components" className={({ isActive }) => isActive ? 'nav-link active' : 'nav-link'}>Комплектующие</NavLink>
@@ -65,10 +64,14 @@ function AppLayout() {
       </aside>
       <main className="main-content">
         <AppHeader currentPage={currentPage} />
-        <Outlet />
+        <Outlet context={context} />
       </main>
     </div>
   )
+}
+
+function useAppContext() {
+  return useOutletContext<AppContext>()
 }
 
 function DashboardRoute() {
@@ -83,27 +86,22 @@ function ComponentsRoute() {
   const context = useAppContext()
   const navigate = useNavigate()
 
-  function componentCard(item: PcComponent) {
-    return (
-      <article className="component-card" key={item.id}>
-        <div className="component-icon">{item.category === 'Видеокарта' ? '▰' : item.category === 'Процессор' ? '▦' : '▤'}</div>
-        <div className="component-info">
-          <button className="text-button component-name" onClick={() => navigate(`/components/${item.id}`)}>{item.name}</button>
-          <span className="muted">{item.category}</span>
-          <strong>{formatPrice(item.price)}</strong>
-        </div>
-        <button className="favorite-button" aria-label="Избранное" onClick={() => context.toggleFavorite(item.id)}>{item.isFavorite ? '★' : '☆'}</button>
-      </article>
-    )
-  }
-
   return <section>
     <div className="page-heading"><div><p className="eyebrow">КОЛЛЕКЦИЯ</p><h1>Комплектующие</h1><p className="muted">Управляйте списком деталей вашего компьютера.</p></div><button className="primary-button" onClick={() => navigate('/components/new')}>＋ Добавить компонент</button></div>
     <div className="filters">
       <input value={context.search} onChange={(event) => context.setSearch(event.target.value)} placeholder="Поиск по названию..." />
       <select value={context.category} onChange={(event) => context.setCategory(event.target.value)}>{context.categories.map((value) => <option key={value}>{value}</option>)}</select>
     </div>
-    <div className="component-list">{context.filtered.length ? context.filtered.map(componentCard) : <p className="empty-state">Ничего не найдено. Измените запрос или добавьте компонент.</p>}</div>
+    <div className="component-list">{context.filtered.length ? context.filtered.map((item) => (
+      <article className="component-card" key={item.id}>
+        <div className="component-icon">{item.category === 'Видеокарта' ? '▰' : item.category === 'Процессор' ? '▦' : '▤'}</div>
+        <div className="component-info">
+          <button className="text-button component-name" onClick={() => navigate(`/components/${item.id}`)}>{item.name}</button>
+          <span className="muted">{item.category}</span><strong>{formatPrice(item.price)}</strong>
+        </div>
+        <button className="favorite-button" aria-label="Избранное" onClick={() => context.toggleFavorite(item.id)}>{item.isFavorite ? '★' : '☆'}</button>
+      </article>
+    )) : <p className="empty-state">Ничего не найдено. Измените запрос или добавьте компонент.</p>}</div>
   </section>
 }
 
@@ -216,129 +214,66 @@ function NotFoundRoute() {
   </section>
 }
 
-function useAppContext() {
-  const context = useOutletContext<AppContext | null>()
-  if (!context) throw new Error('Контекст приложения недоступен')
-  return context
-}
-
-function AppRoutes() {
-  const [items, setItems] = useState<PcComponent[]>(() => {
-    const saved = localStorage.getItem('rigvault-components')
-    return saved ? JSON.parse(saved) as PcComponent[] : initialComponents
-  })
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('Все категории')
-  const navigate = useNavigate()
-
-  const categories = ['Все категории', ...new Set(items.map((item) => item.category))]
-  const filtered = useMemo(() => items.filter((item) => {
-    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase())
-    const matchesCategory = category === 'Все категории' || item.category === category
-    return matchesSearch && matchesCategory
-  }), [items, search, category])
-
-  function saveComponent(data: FormData, id?: string) {
-    if (id) {
-      setItems((current) => current.map((item) => item.id === id ? { ...item, ...data } : item))
-      navigate(`/components/${id}`)
-    } else {
-      const newItem: PcComponent = { ...data, id: crypto.randomUUID(), isFavorite: false }
-      setItems((current) => [...current, newItem])
-      navigate(`/components/${newItem.id}`)
-    }
-  }
-
-  function removeComponent(id: string) {
-    if (window.confirm('Удалить этот компонент?')) {
-      setItems((current) => current.filter((item) => item.id !== id))
-      navigate('/components')
-    }
-  }
-
-  function toggleFavorite(id: string) {
-    setItems((current) => current.map((item) => item.id === id ? { ...item, isFavorite: !item.isFavorite } : item))
-  }
-
-  // Сохраняем коллекцию между переходами и перезагрузками страницы.
-  useMemo(() => {
-    localStorage.setItem('rigvault-components', JSON.stringify(items))
-  }, [items])
-
-  const context: AppContext = { items, search, setSearch, category, setCategory, categories, filtered, saveComponent, removeComponent, toggleFavorite }
-
-  return <Routes>
-    <Route element={<AppLayout />}>
-      <Route index element={<DashboardRoute />} />
-      <Route path="components" element={<ComponentsRoute />} />
-      <Route path="components/new" element={<ComponentFormRoute />} />
-      <Route path="components/:id/edit" element={<ComponentFormRoute />} />
-      <Route path="components/:id" element={<ComponentDetailRoute />} />
-      <Route path="favorites" element={<FavoritesRoute />} />
-      <Route path="stats" element={<StatsRoute />} />
-      <Route path="*" element={<NotFoundRoute />} />
-    </Route>
-  </Routes>
-}
-
-function AppWithState() {
-  const [items, setItems] = useState<PcComponent[]>(() => {
-    const saved = localStorage.getItem('rigvault-components')
-    return saved ? JSON.parse(saved) as PcComponent[] : initialComponents
-  })
-  const [search, setSearch] = useState('')
-  const [category, setCategory] = useState('Все категории')
-  const navigate = useNavigate()
-  const categories = ['Все категории', ...new Set(items.map((item) => item.category))]
-  const filtered = useMemo(() => items.filter((item) => {
-    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase())
-    const matchesCategory = category === 'Все категории' || item.category === category
-    return matchesSearch && matchesCategory
-  }), [items, search, category])
-
-  function saveComponent(data: FormData, id?: string) {
-    if (id) {
-      setItems((current) => current.map((item) => item.id === id ? { ...item, ...data } : item))
-      navigate(`/components/${id}`)
-    } else {
-      const newItem: PcComponent = { ...data, id: crypto.randomUUID(), isFavorite: false }
-      setItems((current) => [...current, newItem])
-      navigate(`/components/${newItem.id}`)
-    }
-  }
-  function removeComponent(id: string) {
-    if (window.confirm('Удалить этот компонент?')) {
-      setItems((current) => current.filter((item) => item.id !== id))
-      navigate('/components')
-    }
-  }
-  function toggleFavorite(id: string) {
-    setItems((current) => current.map((item) => item.id === id ? { ...item, isFavorite: !item.isFavorite } : item))
-  }
-
-  // Сохраняем данные коллекции в LocalStorage при изменении.
-  useMemo(() => {
-    localStorage.setItem('rigvault-components', JSON.stringify(items))
-  }, [items])
-
-  const context: AppContext = { items, search, setSearch, category, setCategory, categories, filtered, saveComponent, removeComponent, toggleFavorite }
-
-  return <Routes>
-    <Route element={<AppLayout />}>
-      <Route index element={<DashboardRoute />} />
-      <Route path="components" element={<ComponentsRoute />} />
-      <Route path="components/new" element={<ComponentFormRoute />} />
-      <Route path="components/:id/edit" element={<ComponentFormRoute />} />
-      <Route path="components/:id" element={<ComponentDetailRoute />} />
-      <Route path="favorites" element={<FavoritesRoute />} />
-      <Route path="stats" element={<StatsRoute />} />
-      <Route path="*" element={<NotFoundRoute />} />
-    </Route>
-  </Routes>
-}
-
 function App() {
-  return <BrowserRouter><AppWithState /></BrowserRouter>
+  const [items, setItems] = useState<PcComponent[]>(() => {
+    const saved = localStorage.getItem('rigvault-components')
+    return saved ? JSON.parse(saved) as PcComponent[] : initialComponents
+  })
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('Все категории')
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    localStorage.setItem('rigvault-components', JSON.stringify(items))
+  }, [items])
+
+  const categories = ['Все категории', ...new Set(items.map((item) => item.category))]
+  const filtered = useMemo(() => items.filter((item) => {
+    const matchesSearch = item.name.toLowerCase().includes(search.toLowerCase())
+    const matchesCategory = category === 'Все категории' || item.category === category
+    return matchesSearch && matchesCategory
+  }), [items, search, category])
+
+  function saveComponent(data: FormData, id?: string) {
+    if (id) {
+      setItems((current) => current.map((item) => item.id === id ? { ...item, ...data } : item))
+      navigate(`/components/${id}`)
+    } else {
+      const newItem: PcComponent = { ...data, id: crypto.randomUUID(), isFavorite: false }
+      setItems((current) => [...current, newItem])
+      navigate(`/components/${newItem.id}`)
+    }
+  }
+
+  function removeComponent(id: string) {
+    if (window.confirm('Удалить этот компонент?')) {
+      setItems((current) => current.filter((item) => item.id !== id))
+      navigate('/components')
+    }
+  }
+
+  function toggleFavorite(id: string) {
+    setItems((current) => current.map((item) => item.id === id ? { ...item, isFavorite: !item.isFavorite } : item))
+  }
+
+  const context: AppContext = { items, search, setSearch, category, setCategory, categories, filtered, saveComponent, removeComponent, toggleFavorite }
+
+  return <Routes>
+    <Route element={<AppLayout context={context} />}>
+      <Route index element={<DashboardRoute />} />
+      <Route path="components" element={<ComponentsRoute />} />
+      <Route path="components/new" element={<ComponentFormRoute />} />
+      <Route path="components/:id/edit" element={<ComponentFormRoute />} />
+      <Route path="components/:id" element={<ComponentDetailRoute />} />
+      <Route path="favorites" element={<FavoritesRoute />} />
+      <Route path="stats" element={<StatsRoute />} />
+      <Route path="*" element={<NotFoundRoute />} />
+    </Route>
+  </Routes>
 }
 
-export default App
+function AppRoot() {
+  return <BrowserRouter><App /></BrowserRouter>
+}
+
+export default AppRoot
