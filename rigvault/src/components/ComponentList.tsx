@@ -5,7 +5,7 @@ type ComponentListProps = {
   onSelect: (id: string) => void
 }
 
-function ComponentList({ items, onSelect, onToggleFavorite }: ComponentListProps) {
+function ComponentList({ items, onSelect }: ComponentListProps) {
   if (items.length === 0) {
     return <p className="empty-state">Комплектующие пока не добавлены.</p>
   }
